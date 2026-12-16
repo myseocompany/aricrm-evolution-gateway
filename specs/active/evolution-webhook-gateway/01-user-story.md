@@ -8,13 +8,13 @@ author: Codex por solicitud de Nicolas
 
 # User Story
 
-Como operador de AriCRM, quiero que los webhooks de Evolution entren por un gateway aislado y durable, para que una tormenta de reintentos, una clave inválida o una caída temporal de AriCRM no vuelva a saturar Waterfall ni provoque pérdida silenciosa de eventos.
+Como operador de AriCRM, quiero que los webhooks de Evolution entren por un gateway aislado y durable, para que una tormenta de reintentos, una clave inválida o una caída temporal de AriCRM no vuelva a saturar the AriCRM application server ni provoque pérdida silenciosa de eventos.
 
 ## Contexto
 
 El 2026-09-22 OrionDesign envió decenas de miles de solicitudes con una clave que no coincidía con la configuración cacheada de Laravel. PHP-FPM agotó sus 20 workers y Nginx respondió 499/502/504. La mitigación bloqueó temporalmente la IP, reconstruyó la caché y restauró servicio.
 
-Se aprovisionó `aricrm-webhook-gateway` en Hetzner Helsinki, IP pública `95.217.235.134`, red privada `10.0.0.2`, CPX22 y Ubuntu 24.04.
+Se aprovisionó `aricrm-webhook-gateway` en Hetzner Helsinki, IP pública `<GATEWAY_PUBLIC_IP>`, red privada `<GATEWAY_PRIVATE_IP>`, CPX22 y Ubuntu 24.04.
 
 ## Alcance
 

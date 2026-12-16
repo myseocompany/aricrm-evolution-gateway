@@ -13,7 +13,7 @@ environment: Hetzner gateway staging
 - `npm run build`: OK; el artefacto de arranque es `dist/server.js`.
 - `npm run test:integration`: OK en un host con Docker (idempotencia exacta, `503` con reintento, timeout con reintento, `422` a DLQ, circuit breaker para `401` y `403`, y recuperación del circuito tras reinicio). La última repetición local se omitió porque Docker no estaba disponible en esa sesión.
 
-## Operativas en 95.217.235.134
+## Operativas en <GATEWAY_PUBLIC_IP>
 
 - Docker Compose: PostgreSQL saludable y gateway saludable.
 - `GET /healthz` a través de Caddy: `200 {"ok":true}`.
@@ -27,7 +27,7 @@ environment: Hetzner gateway staging
 
 ## Piloto
 
-- Instancia: `line_56e08751ac91` (My SEO Company, línea Principal).
+- Instancia: `<PILOT_LINE_ID>` (My SEO Company, línea Principal).
 - Migrada el 2026-09-22 a `https://hooks.aricrm.co/v1/evolution`.
 - Conserva los cinco eventos anteriores: `MESSAGES_UPSERT`, `MESSAGES_UPDATE`, `CONNECTION_UPDATE`, `QRCODE_UPDATED` y `CONTACTS_UPSERT`.
 - Se creó una copia privada de la configuración anterior en el servidor Evolution, con permisos restringidos, para rollback.
