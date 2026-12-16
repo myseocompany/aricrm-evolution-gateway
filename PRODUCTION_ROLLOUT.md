@@ -10,19 +10,19 @@ The gateway is live and the single pilot is working, but the current MVP lacks t
 
 ## Observed production state
 
-Evolution runs on `204.168.163.168`. The gateway is published as `https://hooks.aricrm.co` on a separate host, and its public `/healthz` endpoint returned `200` during this audit.
+Evolution runs on `<EVOLUTION_HOST_IP>`. The gateway is published as `https://hooks.aricrm.co` on a separate host, and its public `/healthz` endpoint returned `200` during this audit.
 
-The Evolution database contained 39 instances:
+The Evolution database contained instances in the following states:
 
 | Webhook destination | Instances | State |
 |---|---:|---|
-| Direct to `https://app.aricrm.co` | 36 | Not migrated |
-| `https://hooks.aricrm.co` | 1 | Pilot |
-| No webhook | 2 | `main` and `test-tenant`; webhook disabled |
+| Direct to `https://app.aricrm.co` | Majority | Not migrated |
+| `https://hooks.aricrm.co` | One | Pilot |
+| No webhook | Few | Internal/test instances; webhook disabled |
 
-Pilot: `line_56e08751ac91`, connected, webhook enabled, five subscribed events.
+Pilot: `<PILOT_LINE_ID>`, connected, webhook enabled, five subscribed events.
 
-During the Waterfall incident, Hetzner generated approximately 85,970 direct `POST /index.php` requests in one day. The observed rate was roughly 40–180 requests/minute, and individual AriCRM responses took about 0.4–1.5 seconds. Waterfall has two vCPUs and was CPU-saturated. This is the load path the gateway must absorb and smooth.
+During the retry-storm incident, Hetzner generated approximately 85,970 direct `POST /index.php` requests in one day. The observed rate was roughly 40–180 requests/minute, and individual AriCRM responses took about 0.4–1.5 seconds. the AriCRM application server has two vCPUs and was CPU-saturated. This is the load path the gateway must absorb and smooth.
 
 ## What the MVP currently guarantees
 
@@ -42,7 +42,7 @@ During the Waterfall incident, Hetzner generated approximately 85,970 direct `PO
 
 2. **No per-tenant isolation.** All instances share one ingress token, one queue and one worker pool. A noisy tenant can consume gateway capacity for every tenant. Add at least per-source credentials/identity, measurable per-source usage and fair delivery scheduling before full rollout.
 
-3. **No production capacity test for 39 instances.** Four workers can deliver at most approximately 160–600 requests/minute at the observed AriCRM latency, before accounting for retries and database overhead. Run a sustained test plus a burst test using sanitized payloads and record CPU, database growth, pending age and drain time.
+3. **No production capacity test for the full instance fleet.** Four workers can deliver at most approximately 160–600 requests/minute at the observed AriCRM latency, before accounting for retries and database overhead. Run a sustained test plus a burst test using sanitized payloads and record CPU, database growth, pending age and drain time.
 
 4. **Payloads are not byte-for-byte transparent.** The request is parsed, stored as `JSONB` and serialized again. JSON semantics are retained, but original bytes, formatting and key order are not. Either change the contract to semantic JSON transparency or store and forward the raw body.
 
@@ -81,7 +81,7 @@ Select three connected, low-volume lines from different tenants. Change only the
 
 ### Phase 2 — batches of five
 
-Migrate five instances at a time, never two batches inside the same 24-hour observation window. Prefer low/medium volume first. Record before/after request rates on Waterfall and gateway drain time.
+Migrate five instances at a time, never two batches inside the same 24-hour observation window. Prefer low/medium volume first. Record before/after request rates on the AriCRM application server and gateway drain time.
 
 ### Phase 3 — high-volume tenants
 
@@ -91,7 +91,7 @@ Move the noisiest tenants only after a burst test demonstrates at least twice th
 
 After all active instances have passed reconciliation and a final 48-hour observation window, restrict the AriCRM Evolution endpoint so only the gateway can invoke it. Keep an explicit, tested emergency rollback path; do not leave an undocumented bypass.
 
-The two webhook-less instances (`main`, `test-tenant`) are not migration candidates unless they are deliberately reactivated and assigned to a real tenant.
+The webhook-less internal/test instances are not migration candidates unless they are deliberately reactivated and assigned to a real tenant.
 
 ## Per-instance migration checklist
 
@@ -101,7 +101,7 @@ The two webhook-less instances (`main`, `test-tenant`) are not migration candida
 4. Set the destination to `https://hooks.aricrm.co/v1/evolution` and supply authentication through a header when supported; avoid query-string secrets.
 5. Send one controlled inbound and one outbound message.
 6. Confirm Evolution emitted the events, the gateway persisted and delivered them, and AriCRM materialized each message exactly once.
-7. Check pending age, DLQ, gateway errors, Waterfall latency and PHP-FPM load.
+7. Check pending age, DLQ, gateway errors, application-server latency and PHP-FPM load.
 8. Start the observation window and record the operator, timestamp and rollback reference.
 
 ## Rollback
